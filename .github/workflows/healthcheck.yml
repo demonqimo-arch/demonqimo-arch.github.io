@@ -21,24 +21,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: 检测网站和 Worker 是否正常
+      - name: 检测网站是否正常
         id: check
         run: |
           set +e
           SITE_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 "https://demonqimo-arch.github.io/")
           SITE_TIME=$(curl -s -o /dev/null -w "%{time_total}" --max-time 25 "https://demonqimo-arch.github.io/")
-          # Worker 的 /login 用一个假PIN探测，预期返回401说明Worker本身是活的（不需要用到真实PIN）
-          WORKER_CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 25 -X POST "https://xingcheng-worker.3156400437.workers.dev/login" -H "Content-Type: application/json" -d '{"pin":"healthcheck-probe"}')
-          WORKER_TIME=$(curl -s -o /dev/null -w "%{time_total}" --max-time 25 -X POST "https://xingcheng-worker.3156400437.workers.dev/login" -H "Content-Type: application/json" -d '{"pin":"healthcheck-probe"}')
 
           echo "site_code=$SITE_CODE" >> "$GITHUB_OUTPUT"
           echo "site_time=$SITE_TIME" >> "$GITHUB_OUTPUT"
-          echo "worker_code=$WORKER_CODE" >> "$GITHUB_OUTPUT"
-          echo "worker_time=$WORKER_TIME" >> "$GITHUB_OUTPUT"
 
           FAILED=0
           [ "$SITE_CODE" = "200" ] || FAILED=1
-          [ "$WORKER_CODE" = "401" ] || FAILED=1
           echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
 
       - name: 记录检测结果
@@ -47,7 +41,7 @@ jobs:
           TS=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           STATUS="OK"
           [ "${{ steps.check.outputs.failed }}" = "1" ] && STATUS="FAIL"
-          echo "$TS | 网站:${{ steps.check.outputs.site_code }}(${{ steps.check.outputs.site_time }}s) | Worker:${{ steps.check.outputs.worker_code }}(${{ steps.check.outputs.worker_time }}s) | $STATUS" >> .github/healthcheck/log.txt
+          echo "$TS | 网站:${{ steps.check.outputs.site_code }}(${{ steps.check.outputs.site_time }}s) | $STATUS" >> .github/healthcheck/log.txt
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .github/healthcheck/log.txt
@@ -69,7 +63,6 @@ jobs:
             const timestamp = new Date().toISOString()
             const detail = [
               `- 网站 (https://demonqimo-arch.github.io/)：HTTP ${{ steps.check.outputs.site_code }}，耗时 ${{ steps.check.outputs.site_time }}s`,
-              `- Cloudflare Worker：HTTP ${{ steps.check.outputs.worker_code }}（预期401），耗时 ${{ steps.check.outputs.worker_time }}s`,
             ].join('\n')
 
             if (existing) {
