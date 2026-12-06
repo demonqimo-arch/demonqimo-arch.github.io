@@ -27,6 +27,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         skipWaiting: true,
         clientsClaim: true,
+        // 这个 Service Worker 的 scope 是根路径 "/"，默认会把同域名下所有路径的导航请求
+        // 都兜底回自己的 index.html（比如后来在同一个 github.io 域名下用子路径部署的
+        // "chef" 项目站点，否则会被这里拦截显示成行程管家的界面）。
+        // 以后在这个域名下加新的子路径项目站点，记得把路径加进这个名单
+        navigateFallbackDenylist: [/^\/chef\//],
       },
     }),
   ],
